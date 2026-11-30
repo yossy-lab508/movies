@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="映画記録"><title>映画ポスター記録</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fafaf7;--fg:#1c1c1a;--mut:#77756e;--card:#fff;--line:#e4e2da;--acc:#c0392b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#f1efe8;--mut:#9a978d;--card:#1f1f1d;--line:#33322e;--acc:#e8604f}}
+:root[data-theme="dark"]{--bg:#141413;--fg:#f1efe8;--mut:#9a978d;--card:#1f1f1d;--line:#33322e;--acc:#e8604f}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.w{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.stats{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-bottom:12px;flex-wrap:wrap}
+.stats b{color:var(--fg);font-size:18px;display:block}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar input[type=search]{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
+.c img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+.c .t{padding:6px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.s{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.78);color:#fff;font-weight:700;border-radius:999px;padding:1px 9px;font-size:14px}
+.s.n{background:var(--acc)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);width:min(92vw,380px);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog img{width:100%;max-height:48vh;object-fit:contain;border-radius:8px;background:#000}
+dialog label{display:block;font-size:12px;color:var(--mut);margin-top:10px}
+dialog input{width:100%}
+.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1}
+.empty{text-align:center;color:var(--mut);padding:60px 0}
+.note{font-size:12px;color:var(--mut);margin-top:24px}
+</style></head><body><div class="w">
+<h1>🎬 映画ポスター記録</h1>
+<div class="stats"><div><b id="n">0</b>本</div><div><b id="avg">-</b>平均点</div><div><b id="un">0</b>未入力</div></div>
+<div class="bar">
+<input type="search" id="q" placeholder="タイトルで検索">
+<select id="sort"><option value="hi">点数が高い順</option><option value="lo">点数が低い順</option><option value="new">追加が新しい順</option><option value="title">タイトル順</option><option value="year">公開年が新しい順</option></select>
+</div>
+<div class="bar">
+<button class="p" id="add">＋ 追加</button>
+<button id="bulk">📥 まとめて取り込み</button>
+<button id="fill">✏️ 未入力を順に入力</button>
+<button id="csv">📋 点数をコピー</button>
+<button id="bk">💾 バックアップ保存</button>
+<button id="rs">📂 バックアップから復元</button>
+<button id="info" hidden>🔍 作品情報をまとめて調べる</button>
+</div>
+<div class="note" id="bm" style="margin:-4px 0 12px"></div>
+<input type="file" id="f3" accept="application/json,.json" hidden>
+<input type="file" id="f1" accept="image/*" hidden>
+<input type="file" id="f2" accept="image/*" multiple hidden>
+<div class="grid" id="g"></div>
+<div class="empty" id="e" hidden>まだ何もありません。「まとめて取り込み」で写真アルバムのポスターを選んでください。</div>
+<p class="note">データはこのブラウザ内にだけ保存されます。ブラウザのデータを消すと失われるので、ときどき「バックアップ保存」でファイルに控えてください(機種変更時は「復元」で引き継げます)。</p>
+</div>
+<dialog id="d">
+<img id="di" alt="">
+<label>点数(0〜100)</label><input id="ds" type="number" inputmode="numeric" min="0" max="100">
+<button id="lk" hidden style="width:100%;margin-top:10px">🔍 ポスターから作品情報を調べる</button><div id="lkm" class="note" style="margin:4px 0 0"></div>
+<label>タイトル</label><input id="dt" type="text">
+<label>公開年</label><input id="dy" type="number" inputmode="numeric">
+<label>監督</label><input id="dr" type="text">
+<label>主演</label><input id="dc" type="text">
+<label>観た日(任意)</label><input id="dd" type="date">
+<div class="row"><button id="sv" class="p">保存</button><button id="sk" hidden>スキップ</button></div>
+<div class="row"><button id="rm">削除</button><button id="cl">閉じる</button></div>
+</dialog>
+<script>
+let items=[],db=null,cur=null,queue=false;
+const $=s=>document.querySelector(s);
+function openDB(){return new Promise((ok,ng)=>{try{const r=indexedDB.open('movies',1);r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}})}
+function tx(mode,fn){return new Promise(ok=>{try{if(!db)return ok([]);const t=db.transaction('m',mode),r=fn(t.objectStore('m'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ok([])}catch(e){ok([])}})}
+const put=it=>tx('readwrite',s=>s.put(it)),del=id=>tx('readwrite',s=>s.delete(id));
+async function shrink(f){const b=await createImageBitmap(f),k=Math.min(1,480/b.width),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+function render(){
+ const q=$('#q').value.trim().toLowerCase(),s=$('#sort').value;
+ let l=items.filter(i=>!q||[i.title,i.director,i.cast,i.year].join(' ').toLowerCase().includes(q));
+ const sc=i=>i.score==null?-1:i.score;
+ l.sort((a,b)=>s==='hi'?sc(b)-sc(a):s==='lo'?(a.score==null)-(b.score==null)||sc(a)-sc(b):s==='new'?b.added-a.added:s==='year'?(b.year||0)-(a.year||0):(a.title||'').localeCompare(b.title||'','ja'));
+ const sc2=items.filter(i=>i.score!=null);
+ $('#n').textContent=items.length;$('#un').textContent=items.length-sc2.length;
+ $('#avg').textContent=sc2.length?(sc2.reduce((a,i)=>a+i.score,0)/sc2.length).toFixed(1):'-';
+ $('#e').hidden=items.length>0;
+ $('#g').innerHTML=l.map(i=>`<div class="c" data-id="${i.id}"><img src="${i.img}" alt=""><span class="s${i.score==null?' n':''}">${i.score==null?'?':i.score}</span><div class="t">${esc(i.title)||'(タイトル未入力)'}${i.year?' ('+i.year+')':''}</div></div>`).join('');
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function show(it,q){cur=it;queue=q;$('#di').src=it.img;$('#ds').value=it.score??'';$('#dt').value=it.title||'';$('#dy').value=it.year||'';$('#dr').value=it.director||'';$('#dc').value=it.cast||'';$('#lkm').textContent=it.unsure?'※自動取得で自信が低い項目です。確認してください':'';$('#dd').value=it.date||'';
+ $('#sv').textContent=q?'保存して次へ':'保存';$('#sk').hidden=!q;$('#rm').hidden=q&&false;$('#d').showModal();setTimeout(()=>$('#ds').focus(),50)}
+function next(){const n=items.find(i=>i.score==null&&i.id!==cur.id&&!i.skip);if(n&&queue)show(n,true);else{$('#d').close();render()}}
+async function save(){const v=$('#ds').value;cur.score=v===''?null:Math.max(0,Math.min(100,+v));cur.title=$('#dt').value.trim();cur.year=$('#dy').value?+$('#dy').value:null;cur.director=$('#dr').value.trim();cur.cast=$('#dc').value.trim();cur.unsure=false;cur.date=$('#dd').value;await put(cur);render();next()}
+$('#sv').onclick=save;
+$('#sk').onclick=()=>{cur.skip=true;next()};
+$('#cl').onclick=()=>{$('#d').close();render()};
+$('#rm').onclick=async()=>{if(!confirm('削除しますか?'))return;items=items.filter(i=>i.id!==cur.id);await del(cur.id);$('#d').close();render()};
+$('#d').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}});
+$('#g').onclick=e=>{const c=e.target.closest('.c');if(c)show(items.find(i=>i.id===c.dataset.id),false)};
+$('#q').oninput=render;$('#sort').onchange=render;
+async function addFiles(files){
+ for(const f of files){try{const it={id:crypto.randomUUID(),img:await shrink(f),score:null,title:'',date:'',added:Date.now()};items.push(it);await put(it)}catch(e){}}
+ render();
+}
+$('#add').onclick=()=>$('#f1').click();
+$('#bulk').onclick=()=>$('#f2').click();
+$('#f1').onchange=async e=>{await addFiles(e.target.files);e.target.value='';const it=items[items.length-1];if(it)show(it,false)};
+$('#f2').onchange=async e=>{await addFiles(e.target.files);e.target.value='';startFill()};
+function startFill(){items.forEach(i=>delete i.skip);const n=items.find(i=>i.score==null);if(n)show(n,true)}
+$('#fill').onclick=startFill;
+$('#csv').onclick=async()=>{const t=items.slice().sort((a,b)=>(b.score??-1)-(a.score??-1)).map(i=>`${i.title||'(無題)'}\t${i.score??''}`).join('\n');try{await navigator.clipboard.writeText(t);alert('コピーしました')}catch(e){alert('コピーできませんでした')}};
+let SM=null,run=false,stopReq=false;
+function toBlob(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
+const PROMPT='これは映画のポスター画像です。ポスターの題名・俳優名・デザインから作品を特定し、次の形式のJSONだけを返してください。{"title":"日本で一般的な邦題(なければ原題)","year":公開年の数値,"director":"監督名","cast":"主演俳優を最大3名、読点区切り","confident":true または false}。画像中央付近などに重ねて書かれた数字は観た人の個人的な点数なので、作品情報としては無視してください。作品を特定できない、または自信がない場合は confident を false にし、わからない項目は空文字にしてください。';
+async function ask(it){return await SM.json(PROMPT,{images:[toBlob(it.img)],modelTier:'default'})}
+function apply(it,r){if(!it.title&&r.title)it.title=String(r.title);if(r.year&&+r.year>1880)it.year=+r.year;if(r.director)it.director=String(r.director);if(r.cast)it.cast=String(r.cast);it.unsure=r.confident===false}
+function errMsg(e){return e&&e.code==='not_granted'?'利用が許可されませんでした':e&&e.code==='rate_limited'?'混み合っています。少し待ってからやり直してください':'調べられませんでした'}
+$('#lk').onclick=async()=>{const b=$('#lk');b.disabled=true;$('#lkm').textContent='調べています…(少し時間がかかります)';try{const r=await ask(cur);if(!$('#dt').value.trim()&&r.title)$('#dt').value=r.title;if(r.year)$('#dy').value=r.year;if(r.director)$('#dr').value=r.director;if(r.cast)$('#dc').value=r.cast;cur.unsure=r.confident===false;$('#lkm').textContent=cur.unsure?'※自信が低い結果です。確認してください':'取得しました。内容を確認して保存してください'}catch(e){$('#lkm').textContent=errMsg(e)}b.disabled=false};
+$('#info').onclick=async()=>{
+ if(run){stopReq=true;return}
+ const todo=items.filter(i=>!i.year&&!i.director);
+ if(!todo.length){alert('調べる作品がありません');return}
+ if(!confirm(todo.length+'本を順に調べます。Claudeの利用枠を使います。続けますか?'))return;
+ run=true;stopReq=false;$('#info').textContent='⏹ 停止';let n=0;
+ for(const it of todo){if(stopReq)break;$('#bm').textContent='調べています… '+(n+1)+' / '+todo.length;
+  try{apply(it,await ask(it));await put(it);render()}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited')){$('#bm').textContent=errMsg(e);break}}
+  n++}
+ if(!/許可|混み/.test($('#bm').textContent))$('#bm').textContent=stopReq?'停止しました('+n+'本まで)':'完了しました。※マークのない結果も、念のため確認してください';
+ run=false;$('#info').textContent='🔍 作品情報をまとめて調べる'};
+if(window.claude)claude.use('sample').then(s=>{if(s){SM=s;$('#lk').hidden=false;$('#info').hidden=false}}).catch(()=>{});
+$('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='movies-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('#rs').onclick=()=>$('#f3').click();
+$('#f3').onchange=async e=>{try{const l=JSON.parse(await e.target.files[0].text());let n=0;for(const it of l){if(!it||!it.id||!it.img)continue;const k=items.findIndex(x=>x.id===it.id);if(k>=0)items[k]=it;else items.push(it);await put(it);n++}render();alert(n+'件を復元しました')}catch(x){alert('復元できませんでした')}e.target.value=''};
+(async()=>{try{db=await openDB();items=(await tx('readonly',s=>s.getAll()))||[]}catch(e){db=null}render()})();
+</script></body></html>

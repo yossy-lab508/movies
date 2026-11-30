@@ -35,7 +35,7 @@ dialog input{width:100%}
 <div class="stats"><div><b id="n">0</b>本</div><div><b id="avg">-</b>平均点</div><div><b id="un">0</b>未入力</div></div>
 <div class="bar">
 <input type="search" id="q" placeholder="タイトルで検索">
-<select id="sort"><option value="hi">点数が高い順</option><option value="lo">点数が低い順</option><option value="new">追加が新しい順</option><option value="title">タイトル順</option><option value="seen">観た日が新しい順</option><option value="seen0">観た日が古い順</option><option value="year">公開年が新しい順</option></select>
+<select id="sort"><option value="hi">点数が高い順</option><option value="lo">点数が低い順</option><option value="new">追加が新しい順</option><option value="title">タイトル順</option><option value="old">取り込み順(古い順)</option><option value="seen">観た日が新しい順</option><option value="seen0">観た日が古い順</option><option value="year">公開年が新しい順</option></select>
 </div>
 <div class="bar">
 <button class="p" id="add">＋ 追加</button>
@@ -77,7 +77,7 @@ function render(){
  const q=$('#q').value.trim().toLowerCase(),s=$('#sort').value;
  let l=items.filter(i=>!q||[i.title,i.director,i.cast,i.year].join(' ').toLowerCase().includes(q));
  const sc=i=>i.score==null?-1:i.score;
- l.sort((a,b)=>s==='hi'?sc(b)-sc(a):s==='lo'?(a.score==null)-(b.score==null)||sc(a)-sc(b):s==='new'?b.added-a.added:s==='seen'?(b.date||'').localeCompare(a.date||''):s==='seen0'?(a.date||'9999').localeCompare(b.date||'9999'):s==='year'?(b.year||0)-(a.year||0):(a.title||'').localeCompare(b.title||'','ja'));
+ l.sort((a,b)=>s==='hi'?sc(b)-sc(a):s==='lo'?(a.score==null)-(b.score==null)||sc(a)-sc(b):s==='new'?b.added-a.added:s==='old'?a.added-b.added:s==='seen'?(b.date||'').localeCompare(a.date||''):s==='seen0'?(a.date||'9999').localeCompare(b.date||'9999'):s==='year'?(b.year||0)-(a.year||0):(a.title||'').localeCompare(b.title||'','ja'));
  const sc2=items.filter(i=>i.score!=null);
  $('#n').textContent=items.length;$('#un').textContent=items.length-sc2.length;
  $('#avg').textContent=sc2.length?(sc2.reduce((a,i)=>a+i.score,0)/sc2.length).toFixed(1):'-';
@@ -87,7 +87,7 @@ function render(){
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function show(it,q){cur=it;queue=q;$('#di').src=it.img;$('#ds').value=it.score??'';$('#dt').value=it.title||'';$('#dy').value=it.year||'';$('#dr').value=it.director||'';$('#dc').value=it.cast||'';$('#lkm').textContent=it.unsure?'※自動取得で自信が低い項目です。確認してください':'';$('#dd').value=it.date||'';
  $('#sv').textContent=q?'保存して次へ':'保存';$('#sk').hidden=!q;$('#rm').hidden=q&&false;$('#d').showModal();setTimeout(()=>$('#ds').focus(),50)}
-function next(){const n=items.find(i=>i.score==null&&i.id!==cur.id&&!i.skip);if(n&&queue)show(n,true);else{$('#d').close();render()}}
+function next(){const n=items.find(i=>i.score==null&&i.id!==cur.id&&!i.skip);if(n&&queue){const pd=cur.date;show(n,true);if(!$('#dd').value)$('#dd').value=pd||''}else{$('#d').close();render()}}
 async function save(){const v=$('#ds').value;cur.score=v===''?null:Math.max(0,Math.min(100,+v));cur.title=$('#dt').value.trim();cur.year=$('#dy').value?+$('#dy').value:null;cur.director=$('#dr').value.trim();cur.cast=$('#dc').value.trim();cur.unsure=false;cur.date=$('#dd').value;await put(cur);render();next()}
 $('#sv').onclick=save;
 $('#sk').onclick=()=>{cur.skip=true;next()};
@@ -98,12 +98,12 @@ $('#g').onclick=e=>{const c=e.target.closest('.c');if(c)show(items.find(i=>i.id=
 $('#q').oninput=render;$('#sort').onchange=render;
 function ymd(t){const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 async function addFiles(files){
- for(const f of files){try{const it={id:crypto.randomUUID(),img:await shrink(f),score:null,title:'',date:ymd(f.lastModified),added:Date.now()};items.push(it);await put(it)}catch(e){}}
+ for(const f of files){try{const it={id:crypto.randomUUID(),img:await shrink(f),score:null,title:'',date:(Date.now()-f.lastModified>864e5?ymd(f.lastModified):''),added:Date.now()};items.push(it);await put(it)}catch(e){}}
  render();
 }
 $('#add').onclick=()=>$('#f1').click();
 $('#bulk').onclick=()=>$('#f2').click();
-$('#f1').onchange=async e=>{await addFiles(e.target.files);e.target.value='';const it=items[items.length-1];if(it)show(it,false)};
+$('#f1').onchange=async e=>{await addFiles(e.target.files);e.target.value='';const it=items[items.length-1];if(it){if(!it.date)it.date=ymd();show(it,false)}};
 $('#f2').onchange=async e=>{await addFiles(e.target.files);e.target.value='';startFill()};
 function startFill(){items.forEach(i=>delete i.skip);const n=items.find(i=>i.score==null);if(n)show(n,true)}
 $('#fill').onclick=startFill;
